@@ -25,8 +25,10 @@ public sealed class LiquidFlaskView : MonoBehaviour
     float wave;
     float waveTarget;
 
-    Color currentTop, currentBottom;
-    Color targetTop, targetBottom;
+    Color currentTop;
+    Color currentBottom;
+    Color targetTop;
+    Color targetBottom;
 
     void Awake()
     {
@@ -57,6 +59,7 @@ public sealed class LiquidFlaskView : MonoBehaviour
         currentBottom = targetBottom = material.GetColor(LiquidBottomId);
         wave = 0f;
         waveTarget = 0f;
+        ApplyVisual();
     }
 
     void AssignMaskSprite()
@@ -82,45 +85,53 @@ public sealed class LiquidFlaskView : MonoBehaviour
         if (material == null)
             return;
 
-        float nextFill = Mathf.Lerp(currentFill, targetFill, 1f - Mathf.Exp(-fillSpeed * Time.deltaTime));
+        float dt = Time.unscaledDeltaTime;
+        float nextFill = Mathf.Lerp(currentFill, targetFill, 1f - Mathf.Exp(-fillSpeed * dt));
         if (Mathf.Abs(targetFill - nextFill) < 0.001f)
             nextFill = targetFill;
 
         if (!Mathf.Approximately(nextFill, currentFill))
-        {
             currentFill = nextFill;
-            material.SetFloat(FillId, currentFill);
-        }
 
-        waveTarget *= Mathf.Exp(-waveDecay * Time.deltaTime);
-        wave = Mathf.Lerp(wave, waveTarget, 1f - Mathf.Exp(-waveAttack * Time.deltaTime));
-        material.SetFloat(WaveAmplitudeId, baseWaveAmplitude + wave);
+        waveTarget *= Mathf.Exp(-waveDecay * dt);
+        wave = Mathf.Lerp(wave, waveTarget, 1f - Mathf.Exp(-waveAttack * dt));
 
-        float colorT = 1f - Mathf.Exp(-colorSpeed * Time.deltaTime);
+        float colorT = 1f - Mathf.Exp(-colorSpeed * dt);
         currentTop = Color.Lerp(currentTop, targetTop, colorT);
         currentBottom = Color.Lerp(currentBottom, targetBottom, colorT);
 
         if (ColorsClose(currentTop, targetTop))
             currentTop = targetTop;
-
         if (ColorsClose(currentBottom, targetBottom))
             currentBottom = targetBottom;
 
+        ApplyVisual();
+    }
+
+    void ApplyVisual()
+    {
+        if (material == null)
+            return;
+
+        material.SetFloat(FillId, currentFill);
+        material.SetFloat(WaveAmplitudeId, baseWaveAmplitude + wave);
         material.SetColor(LiquidTopId, currentTop);
         material.SetColor(LiquidBottomId, currentBottom);
     }
 
-    public void SetDrops(int drops, int budget, IngredientTint tint)
+    public void SetDrops(int drops, int budget, RecipeTintVM tint)
     {
         int safeBudget = Mathf.Max(1, budget);
-        SetFill((float)drops / safeBudget, tint);
+        int safeDrops = Mathf.Clamp(drops, 0, safeBudget);
+        targetFill = (float)safeDrops / safeBudget;
+        SetTargetColor(tint, safeDrops <= 0);
         waveTarget = Mathf.Max(waveTarget, waveImpulse);
     }
 
-    public void SetFill(float fill, IngredientTint tint)
+    public void SetFill(float fill, RecipeTintVM tint)
     {
         targetFill = Mathf.Clamp01(fill);
-        SetColor(tint);
+        SetTargetColor(tint, targetFill <= 0.0001f);
     }
 
     public void Clear()
@@ -131,29 +142,34 @@ public sealed class LiquidFlaskView : MonoBehaviour
         waveTarget = Mathf.Max(waveTarget, waveImpulse * 0.5f);
     }
 
-    void SetColor(IngredientTint tint)
+    public void SetColor(RecipeTintVM tint)
     {
-        if (material == null)
+        SetTargetColor(tint, false);
+    }
+
+    void SetTargetColor(RecipeTintVM tint, bool allowEmpty)
+    {
+        if (!tint.HasValue)
+        {
+            if (allowEmpty)
+            {
+                targetTop = Color.white;
+                targetBottom = Color.white;
+            }
             return;
+        }
 
-        Color baseColor = tint == null
-            ? Color.white
-            : new Color(tint.R, tint.G, tint.B, 1f);
-
-        Color top = new Color(
+        Color baseColor = new Color(tint.R, tint.G, tint.B, 1f);
+        targetTop = new Color(
             Mathf.Clamp01(baseColor.r * 1.15f),
             Mathf.Clamp01(baseColor.g * 1.15f),
             Mathf.Clamp01(baseColor.b * 1.15f),
             1f);
-
-        Color bottom = new Color(
+        targetBottom = new Color(
             baseColor.r * 0.65f,
             baseColor.g * 0.65f,
             baseColor.b * 0.65f,
             1f);
-
-        targetTop = top;
-        targetBottom = bottom;
     }
 
     static bool ColorsClose(Color a, Color b)

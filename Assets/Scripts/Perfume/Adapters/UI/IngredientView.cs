@@ -3,57 +3,49 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
+[RequireComponent(typeof(Image))]
 public sealed class IngredientView : ObjectWithOutline, IPointerClickHandler
 {
-    public event Action<Ingredient> IngredientClicked;
-    public event Action<IngredientViewData> IngredientPointed;
+    public event Action<string> IngredientClicked;
+    public event Action<IngredientCardVM> IngredientPointed;
     public event Action IngredientUnpointed;
 
-    Ingredient ingredient;
+    IngredientCardVM ingredient;
     Sprite sprite;
 
-    protected override void Awake()
+    public void SetIngredient(IngredientCardVM value)
     {
-        base.Awake();
+        if (value == null) return;
+        ingredient = value;
     }
 
-    public override void OnPointerEnter(PointerEventData e)
+    public void SetIcon(Sprite newSprite)
     {
-        IngredientPointed?.Invoke(new IngredientViewData(ingredient, sprite));
-        base.OnPointerEnter(e);
+        if (newSprite == null) return;
+
+        Image image = GetComponent<Image>();
+        sprite = newSprite;
+        image.sprite = sprite;
+        RefreshOutlineTexelSize();
+        ApplyOutlineProperties();
+    }
+
+    public override void OnPointerEnter(PointerEventData eventData)
+    {
+        base.OnPointerEnter(eventData);
+        if (ingredient != null)
+            IngredientPointed?.Invoke(ingredient);
     }
 
     public override void OnPointerExit(PointerEventData eventData)
     {
-        IngredientUnpointed?.Invoke();
         base.OnPointerExit(eventData);
+        IngredientUnpointed?.Invoke();
     }
 
-    public void OnPointerClick(PointerEventData e)
+    public void OnPointerClick(PointerEventData eventData)
     {
-        IngredientClicked?.Invoke(ingredient);
-    }
-
-    public void SetIngredient(Ingredient ingredient)
-    {
-        if (ingredient == null)
-            return;
-
-        this.ingredient = ingredient;
-    }
-
-    public void SetIcon(Sprite sprite)
-    {
-        if (sprite == null)
-            return;
-
-        Image image = OutlineGraphic as Image ?? GetComponent<Image>();
-        if (image == null)
-            return;
-
-        this.sprite = sprite;
-        image.sprite = this.sprite;
-        RefreshOutlineTexelSize();
-        ApplyOutlineProperties();
+        if (ingredient != null)
+            IngredientClicked?.Invoke(ingredient.Id);
     }
 }

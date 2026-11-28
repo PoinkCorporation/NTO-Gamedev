@@ -10,8 +10,8 @@ public sealed class MixingView : MonoBehaviour, IMixingView
     public event Action SubmitClicked;
     public event Action NextClicked;
     public event Action ClientClicked;
-    public event Action<Ingredient> IngredientClicked;
-    public event Action<Ingredient> IngredientRemoved;
+    public event Action<string> IngredientClicked;
+    public event Action<string> IngredientRemoved;
 
     [Header("Screen items")]
     [SerializeField] GameObject mixingScreen;
@@ -43,18 +43,23 @@ public sealed class MixingView : MonoBehaviour, IMixingView
     [SerializeField] TextMeshProUGUI idText;
     [SerializeField] TextMeshProUGUI descriptionText;
     [SerializeField] Image ingredientImage;
-    [SerializeField] float fadeDuration;
+    [SerializeField] float fadeDuration = 0.25f;
 
     [Header("Rating Screen")]
     [SerializeField] GameObject ratingScreen;
     [SerializeField] TextMeshProUGUI payoutText;
     [SerializeField] Animator starsAnimator;
 
+    [Header("Client Faces")]
+    [SerializeField] Sprite silentSprite;
+    [SerializeField] Sprite angrySprite;
+    [SerializeField] Sprite talkingSprite;
+
     IngredientView[] currentIngredientViews;
     List<RecipeRowView> currentIngredientRows;
+    Dictionary<string, Sprite> ingredientSprites;
 
     Coroutine fadeRoutine;
-
     Coroutine moneyRoutine;
     Coroutine payoutRoutine;
     int displayedMoney;
@@ -82,13 +87,11 @@ public sealed class MixingView : MonoBehaviour, IMixingView
             clientView.Clicked += OnClientClicked;
 
         currentIngredientRows = new List<RecipeRowView>();
-        if (ingredientInfoScreen != null)
-            ingredientInfoScreen.SetActive(false);
+        CloseIngredientInfoImmediate();
+        ShowValidation(string.Empty);
 
-        if (validationText != null)
-            validationText.text = string.Empty;
-
-        mixingScreen.SetActive(false);
+        if (mixingScreen != null)
+            mixingScreen.SetActive(false);
     }
 
     void OnDestroy()
@@ -104,22 +107,21 @@ public sealed class MixingView : MonoBehaviour, IMixingView
     }
 
     void OnSubmitClicked() => SubmitClicked?.Invoke();
-
     void OnNextClicked() => NextClicked?.Invoke();
-
     void OnClientClicked() => ClientClicked?.Invoke();
 
-    public void OnIngredientAdded(int drops, int budget, IngredientTint tint)
+    public void OnIngredientAdded(int drops, int budget, RecipeTintVM tint)
     {
-        flaskLiquid.SetDrops(drops, budget, tint);
+        if (flaskLiquid != null)
+            flaskLiquid.SetDrops(drops, budget, tint);
     }
 
     public void ShowValidation(string message)
     {
-        if (validationText == null)
-            return;
-
-        validationText.text = message ?? string.Empty;
+        if (validationText != null)
+            validationText.text = message ?? string.Empty;
+        else if (!string.IsNullOrWhiteSpace(message))
+            Debug.LogWarning(message);
     }
 
     public void SetSubmitAvailable(bool available)
@@ -134,46 +136,48 @@ public sealed class MixingView : MonoBehaviour, IMixingView
             nextButton.gameObject.SetActive(available);
     }
 
-    public void RenderIngredients(IReadOnlyList<IngredientViewData> ingredients)
+    public void RenderIngredients(IReadOnlyList<IngredientCardVM> ingredients)
     {
         ClearIngredients();
 
-        if (ingredients == null || ingredients.Count == 0)
-            return;
-
-        if (IngredientViewPrefab == null || ingredientShelves.Length == 0)
+        if (ingredients == null || ingredients.Count == 0 || IngredientViewPrefab == null || ingredientShelves == null || ingredientShelves.Length == 0)
             return;
 
         currentIngredientViews = new IngredientView[ingredients.Count];
 
         for (int i = 0; i < ingredients.Count; i++)
         {
-            IngredientViewData data = ingredients[i];
-
+            IngredientCardVM data = ingredients[i];
             IngredientView currentView = null;
-            
+
             foreach (Transform shelf in ingredientShelves)
             {
-                if (shelf.childCount >= maxIngredientsOnShelf)
+                if (shelf == null || shelf.childCount >= Mathf.Max(1, maxIngredientsOnShelf))
                     continue;
-                
-                currentView = Instantiate(IngredientViewPrefab, shelf).GetComponent<IngredientView>();
+
+                GameObject go = Instantiate(IngredientViewPrefab, shelf);
+                currentView = go != null ? go.GetComponent<IngredientView>() : null;
                 break;
             }
 
-            if (currentView == null)
+            if (currentView == null || data == null)
                 continue;
 
-            currentView.SetIngredient(data.Ingredient);
-            currentView.SetIcon(data.Sprite);
-            currentView.IngredientClicked += IngredientClicked;
+            currentView.SetIngredient(data);
+            currentView.SetIcon(GetSprite(data.Id));
+            currentView.IngredientClicked += HandleIngredientClicked;
             currentView.IngredientPointed += SetIngredientInfo;
             currentView.IngredientUnpointed += CloseIngredientInfo;
             currentIngredientViews[i] = currentView;
         }
     }
 
-    public void RenderRecipe(IReadOnlyList<RecipeEntry> entries)
+    void HandleIngredientClicked(string ingredientId)
+    {
+        IngredientClicked?.Invoke(ingredientId);
+    }
+
+    public void RenderRecipe(IReadOnlyList<RecipeEntryVM> entries)
     {
         ClearRecipe();
 
@@ -186,48 +190,66 @@ public sealed class MixingView : MonoBehaviour, IMixingView
 
         for (int i = 0; i < entries.Count; i++)
         {
-            RecipeEntry entry = entries[i];
-            RecipeRowView row = Instantiate(recipeEntryPrefab, recipeBox).GetComponent<RecipeRowView>();
+            RecipeEntryVM entry = entries[i];
+            GameObject go = Instantiate(recipeEntryPrefab, recipeBox);
+            RecipeRowView row = go != null ? go.GetComponent<RecipeRowView>() : null;
             if (row == null)
                 continue;
 
             RectTransform rect = row.GetComponent<RectTransform>();
-            if (rect == null)
-                continue;
+            if (rect != null)
+            {
+                rect.anchorMin = new Vector2(0f, 1f);
+                rect.anchorMax = new Vector2(0f, 1f);
+                rect.pivot = new Vector2(0.5f, 1f);
+                rect.anchoredPosition = new Vector2(225f, -i * 32f);
+            }
 
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0.5f, 1f);
-            rect.anchoredPosition = new Vector2(225f, -i * 32f);
-
-            row.SetIngredient(entry.Ingredient);
+            row.SetEntry(entry);
             row.OnRemoved += RemoveIngredient;
-
             currentIngredientRows.Add(row);
         }
     }
 
-    public void CloseScreen() => mixingScreen.SetActive(false);
+    public void CloseScreen()
+    {
+        if (mixingScreen != null)
+            mixingScreen.SetActive(false);
+    }
 
-    public void OpenScreen() => mixingScreen.SetActive(true);
+    public void OpenScreen()
+    {
+        if (mixingScreen != null)
+            mixingScreen.SetActive(true);
+    }
 
-    public void ClientAppear(Sprite sprite) => clientView.Appear(sprite);
+    public void ClientAppear(ClientFace face)
+    {
+        if (clientView != null)
+            clientView.Appear(GetClientSprite(face));
+    }
 
-    public void ClientDisappear() => clientView.Disappear();
+    public void ClientDisappear()
+    {
+        if (clientView != null)
+            clientView.Disappear();
+    }
 
-    public void SetClientFace(Sprite sprite) => clientView.SetFace(sprite);
+    public void SetClientFace(ClientFace face)
+    {
+        if (clientView != null)
+            clientView.SetFace(GetClientSprite(face));
+    }
 
     public void Clear()
     {
         ClearIngredients();
         ClearRecipe();
-        flaskLiquid.Clear();
     }
-    
+
     public void SetMoney(int amount)
     {
         amount = Mathf.Max(0, amount);
-
         if (moneyText == null)
             return;
 
@@ -264,7 +286,6 @@ public sealed class MixingView : MonoBehaviour, IMixingView
 
         ratingScreen.SetActive(true);
         SetPayout(payout);
-
         if (starsAnimator != null)
             starsAnimator.SetInteger("Stars", stars);
     }
@@ -288,7 +309,6 @@ public sealed class MixingView : MonoBehaviour, IMixingView
     void SetPayout(int amount)
     {
         amount = Mathf.Max(0, amount);
-
         if (payoutText == null)
             return;
 
@@ -308,10 +328,9 @@ public sealed class MixingView : MonoBehaviour, IMixingView
 
         while (elapsed < duration)
         {
-            elapsed += Time.deltaTime;
+            elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
             t = Mathf.SmoothStep(0f, 1f, t);
-
             displayedMoney = Mathf.RoundToInt(Mathf.Lerp(start, target, t));
             moneyText.text = displayedMoney.ToString();
             yield return null;
@@ -330,10 +349,9 @@ public sealed class MixingView : MonoBehaviour, IMixingView
 
         while (elapsed < duration)
         {
-            elapsed += Time.deltaTime;
+            elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
             t = Mathf.SmoothStep(0f, 1f, t);
-
             displayedPayout = Mathf.RoundToInt(Mathf.Lerp(start, target, t));
             payoutText.text = displayedPayout.ToString();
             yield return null;
@@ -354,7 +372,7 @@ public sealed class MixingView : MonoBehaviour, IMixingView
             if (view == null)
                 continue;
 
-            view.IngredientClicked -= IngredientClicked;
+            view.IngredientClicked -= HandleIngredientClicked;
             view.IngredientPointed -= SetIngredientInfo;
             view.IngredientUnpointed -= CloseIngredientInfo;
             Destroy(view.gameObject);
@@ -364,9 +382,9 @@ public sealed class MixingView : MonoBehaviour, IMixingView
         CloseIngredientInfoImmediate();
     }
 
-    void RemoveIngredient(Ingredient ingredient, RecipeRowView row)
+    void RemoveIngredient(string ingredientId, RecipeRowView row)
     {
-        IngredientRemoved?.Invoke(ingredient);
+        IngredientRemoved?.Invoke(ingredientId);
 
         if (row == null || currentIngredientRows == null || !currentIngredientRows.Remove(row))
             return;
@@ -391,15 +409,15 @@ public sealed class MixingView : MonoBehaviour, IMixingView
 
         currentIngredientRows.Clear();
     }
-    
-    void SetIngredientInfo(IngredientViewData ingredient)
+
+    void SetIngredientInfo(IngredientCardVM ingredient)
     {
-        if (ingredient == null || ingredient.Ingredient == null) return;
+        if (ingredient == null) return;
         if (ingredientInfoScreen == null || idText == null || ingredientImage == null) return;
 
-        idText.text = ingredient.Ingredient.Id;
-        ingredientImage.sprite = ingredient.Sprite;
-        descriptionText.text = ingredient.Ingredient.Description ?? string.Empty;
+        idText.text = string.IsNullOrWhiteSpace(ingredient.Name) ? ingredient.Id : ingredient.Name;
+        ingredientImage.sprite = GetSprite(ingredient.Id);
+        descriptionText.text = ingredient.Description ?? string.Empty;
 
         if (fadeRoutine != null)
             StopCoroutine(fadeRoutine);
@@ -422,16 +440,10 @@ public sealed class MixingView : MonoBehaviour, IMixingView
         }
 
         if (visible)
-        {
             ingredientInfoScreen.SetActive(true);
-            canvasGroup.blocksRaycasts = false;
-            canvasGroup.interactable = false;
-        }
-        else
-        {
-            canvasGroup.blocksRaycasts = false;
-            canvasGroup.interactable = false;
-        }
+
+        canvasGroup.blocksRaycasts = false;
+        canvasGroup.interactable = false;
 
         float start = canvasGroup.alpha;
         float elapsed = 0f;
@@ -439,7 +451,7 @@ public sealed class MixingView : MonoBehaviour, IMixingView
 
         while (elapsed < duration)
         {
-            elapsed += Time.deltaTime;
+            elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
             canvasGroup.alpha = Mathf.Lerp(start, target, Mathf.SmoothStep(0f, 1f, t));
             yield return null;
@@ -486,5 +498,52 @@ public sealed class MixingView : MonoBehaviour, IMixingView
         }
 
         ingredientInfoScreen.SetActive(false);
+    }
+
+    public void SetIngredientVisuals(IReadOnlyList<IngredientSO> sources, IReadOnlyList<Ingredient> domainIngredients)
+    {
+        ingredientSprites = new Dictionary<string, Sprite>();
+        if (sources == null || domainIngredients == null)
+            return;
+
+        int count = Math.Min(sources.Count, domainIngredients.Count);
+        for (int i = 0; i < count; i++)
+        {
+            IngredientSO source = sources[i];
+            Ingredient domain = domainIngredients[i];
+            if (source == null || domain == null || string.IsNullOrWhiteSpace(domain.Id))
+                continue;
+            if (!ingredientSprites.ContainsKey(domain.Id))
+                ingredientSprites.Add(domain.Id, source.Icon);
+        }
+    }
+
+    public void SetClientFaceSprites(Sprite silent, Sprite angry, Sprite talking)
+    {
+        silentSprite = silent;
+        angrySprite = angry;
+        talkingSprite = talking;
+    }
+
+    Sprite GetSprite(string ingredientId)
+    {
+        if (string.IsNullOrWhiteSpace(ingredientId) || ingredientSprites == null)
+            return null;
+
+        ingredientSprites.TryGetValue(ingredientId, out Sprite sprite);
+        return sprite;
+    }
+
+    Sprite GetClientSprite(ClientFace face)
+    {
+        switch (face)
+        {
+            case ClientFace.Angry: return angrySprite != null ? angrySprite : silentSprite;
+            case ClientFace.Talking: return talkingSprite != null ? talkingSprite : silentSprite;
+            case ClientFace.Silent:
+            case ClientFace.None:
+            default:
+                return silentSprite;
+        }
     }
 }

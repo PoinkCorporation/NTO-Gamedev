@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Ash
   m_EditorClassIdentifier: Assembly-CSharp::IngredientSO
   Id: "\u041F\u0435\u043F\u0435\u043B"
-  Description: 123
+  Description: "\u0421\u0435\u0440\u044B\u0439 \u043F\u043E\u0440\u043E\u0448\u043E\u043A, \u043E\u0441\u0442\u0430\u0432\u0448\u0438\u0439\u0441\u044F \u043E\u0442 \u0441\u043E\u0436\u0436\u0435\u043D\u043D\u044B\u0445 \u043F\u0438\u0441\u0435\u043C \u0438 \u043D\u0430\u0434\u0435\u0436\u0434. \u041F\u0430\u0445\u043D\u0435\u0442 \u0433\u0430\u0440\u044C\u044E \u0438 \u0442\u0438\u0448\u0438\u043D\u043E\u0439"
   Family: 5
   Strength: 1
   Profile: {fileID: 11400000, guid: ae1586b5958c4cda81ee04b9e1ac4a7e, type: 2}

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Ink.UnityIntegration;
 using UnityEngine;
 
@@ -26,26 +27,115 @@ public class ClientSO : ScriptableObject
     public Sprite SilentSprite;
     public Sprite AngrySprite;
     public Sprite TalkingSprite;
-    
+
+    public bool TryToDomain(DataValidationReport report, out ClientRequest request)
+    {
+        report ??= new DataValidationReport();
+        string source = name;
+
+        if (string.IsNullOrWhiteSpace(ClientId))
+            report.AddError(source, "ClientId", "Client id is required.");
+
+        if (Desired == null)
+        {
+            report.AddError(source, "Desired", "Desired profile is required.");
+        }
+        else if (Desired.ToDomain().IsEmpty)
+        {
+            report.AddError(source, "Desired", "Desired profile must contain at least one valid weight.");
+        }
+
+        if (MinDrops > MaxDrops)
+            report.AddError(source, "Limits", "MinDrops cannot be greater than MaxDrops.");
+
+        long minBudget = MinDrops;
+        long maxBudget = (long)Mathf.Max(1, MaxIngredients) * Mathf.Max(1, MaxDrops);
+        if (DropBudget < minBudget || DropBudget > maxBudget)
+            report.AddError(source, "DropBudget", $"DropBudget must be in range {minBudget}..{maxBudget}.");
+
+        if (HasFamilyConflict(AvoidedFamilies, LikedFamilies))
+            report.AddWarning(source, "Families", "Same family appears in avoided and liked; avoided takes precedence.");
+
+        if (report.HasErrors)
+        {
+            request = null;
+            return false;
+        }
+
+        try
+        {
+            var limits = new RecipeLimits(MaxIngredients, MinDrops, MaxDrops, DropBudget);
+            request = new ClientRequest(
+                ClientId,
+                Desired.ToDomain(),
+                limits,
+                AvoidedFamilies,
+                LikedFamilies,
+                BaseFee,
+                MinStars);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            report.AddError(source, "ToDomain", ex.Message);
+            request = null;
+            return false;
+        }
+    }
 
     public ClientRequest ToDomain()
     {
+        DataValidationReport report = new DataValidationReport();
+        if (TryToDomain(report, out ClientRequest request))
+            return request;
+
+        throw new InvalidOperationException(report.Summary());
+    }
+
+    void OnValidate()
+    {
+        if (string.IsNullOrWhiteSpace(ClientId))
+            Debug.LogWarning($"{name}: ClientId is empty.", this);
         if (Desired == null)
-            throw new InvalidOperationException($"Client '{name}' has no desired profile assigned.");
+            Debug.LogWarning($"{name}: Desired profile is missing.", this);
+        else if (Desired.ToDomain().IsEmpty)
+            Debug.LogWarning($"{name}: Desired profile is empty or invalid.", this);
+        if (IntroInk == null)
+            Debug.LogWarning($"{name}: IntroInk is missing.", this);
+        if (ResultInk == null)
+            Debug.LogWarning($"{name}: ResultInk is missing.", this);
+        if (SilentSprite == null)
+            Debug.LogWarning($"{name}: SilentSprite is missing.", this);
 
-        var limits = new RecipeLimits(
-            MaxIngredients,
-            MinDrops,
-            MaxDrops,
-            DropBudget);
+        long minBudget = MinDrops;
+        long maxBudget = (long)Mathf.Max(1, MaxIngredients) * Mathf.Max(1, MaxDrops);
+        if (DropBudget < minBudget || DropBudget > maxBudget)
+            Debug.LogWarning($"{name}: DropBudget {DropBudget} is outside {minBudget}..{maxBudget}.", this);
 
-        return new ClientRequest(
-            ClientId,
-            Desired.ToDomain(),
-            limits,
-            AvoidedFamilies,
-            LikedFamilies,
-            BaseFee,
-            MinStars);
+        WarnDuplicateFamilies(AvoidedFamilies, "AvoidedFamilies");
+        WarnDuplicateFamilies(LikedFamilies, "LikedFamilies");
+        if (HasFamilyConflict(AvoidedFamilies, LikedFamilies))
+            Debug.LogWarning($"{name}: Same family appears in avoided and liked; avoided takes precedence.", this);
+    }
+
+    void WarnDuplicateFamilies(ScentFamily[] families, string field)
+    {
+        if (families == null) return;
+        var seen = new HashSet<ScentFamily>();
+        for (int i = 0; i < families.Length; i++)
+        {
+            if (!seen.Add(families[i]))
+                Debug.LogWarning($"{name}: Duplicate {field} value {families[i]}.", this);
+        }
+    }
+
+    static bool HasFamilyConflict(ScentFamily[] avoided, ScentFamily[] liked)
+    {
+        if (avoided == null || liked == null) return false;
+        var seen = new HashSet<ScentFamily>();
+        for (int i = 0; i < avoided.Length; i++) seen.Add(avoided[i]);
+        for (int i = 0; i < liked.Length; i++)
+            if (seen.Contains(liked[i])) return true;
+        return false;
     }
 }

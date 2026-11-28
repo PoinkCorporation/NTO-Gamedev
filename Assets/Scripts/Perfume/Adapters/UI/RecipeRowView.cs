@@ -1,34 +1,29 @@
 using System;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.UI;
 
 public sealed class RecipeRowView : MonoBehaviour
 {
-    public event Action<Ingredient, RecipeRowView> OnRemoved;
-
-    [SerializeField] TMP_Text label;
+    [SerializeField] TextMeshProUGUI label;
     [SerializeField] Button removeButton;
 
-    Ingredient ingredient;
+    string ingredientId;
 
-    public void SetIngredient(Ingredient ingredient)
+    public event Action<string, RecipeRowView> OnRemoved;
+
+    public void SetEntry(RecipeEntryVM entry)
     {
-        if (ingredient == null || label == null || removeButton == null)
-            return;
+        ingredientId = entry.IngredientId;
+        label.text = string.IsNullOrWhiteSpace(entry.Name) ? entry.IngredientId : entry.Name;
 
-        this.ingredient = ingredient;
-        label.text = ingredient.Id;
-        removeButton.onClick.RemoveListener(OnRemoveClicked);
+        removeButton.onClick.RemoveAllListeners();
         removeButton.onClick.AddListener(OnRemoveClicked);
     }
 
-    void OnDestroy()
+    void OnRemoveClicked()
     {
-        if (removeButton != null)
-            removeButton.onClick.RemoveListener(OnRemoveClicked);
+        if (string.IsNullOrWhiteSpace(ingredientId)) return;
+        OnRemoved?.Invoke(ingredientId, this);
     }
-
-    void OnRemoveClicked() => OnRemoved?.Invoke(ingredient, this);
 }

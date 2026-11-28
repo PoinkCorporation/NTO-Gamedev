@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Rose
   m_EditorClassIdentifier: Assembly-CSharp::IngredientSO
   Id: "\u0420\u043E\u0437\u0430"
-  Description: 123
+  Description: "\u0423\u0432\u044F\u0434\u0448\u0438\u0439 \u0431\u0443\u0442\u043E\u043D \u0438\u0437 \u0447\u0443\u0436\u043E\u0433\u043E \u0441\u0430\u0434\u0430. \u0421\u043E\u0445\u0440\u0430\u043D\u0438\u043B \u0432 \u0441\u0435\u0431\u0435 \u0441\u043B\u0430\u0434\u043E\u0441\u0442\u044C \u0432\u0435\u0441\u043D\u044B \u0438 \u0433\u043E\u0440\u0435\u0447\u044C \u0443\u0432\u044F\u0434\u0430\u043D\u0438\u044F"
   Family: 3
   Strength: 1
   Profile: {fileID: 11400000, guid: 57f22a1e471a49baa5ee2e3b0cd29e87, type: 2}

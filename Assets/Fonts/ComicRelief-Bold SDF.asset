@@ -1977,7 +1977,7 @@ MonoBehaviour:
       m_Height: 176.0625
       m_HorizontalBearingX: 4.46875
       m_HorizontalBearingY: 166.90625
-      m_HorizontalAdvance: 246.42188
+      m_HorizontalAdvance: 300
     m_GlyphRect:
       m_X: 11
       m_Y: 11
@@ -2457,7 +2457,7 @@ MonoBehaviour:
       m_Height: 125.171875
       m_HorizontalBearingX: 4.578125
       m_HorizontalBearingY: 119.53125
-      m_HorizontalAdvance: 114.640625
+      m_HorizontalAdvance: 200
     m_GlyphRect:
       m_X: 962
       m_Y: 590
