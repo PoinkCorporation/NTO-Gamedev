@@ -220,7 +220,117 @@ sequenceDiagram
     end
 ```
 
-## 5. Data-driven и валидация
+## 5. Блок-схемы основных алгоритмов
+
+### 5.1 Bootstrap и валидация конфигурации
+
+```mermaid
+flowchart TD
+    A[MixingManager.Awake] --> B{View и ScentDatabaseSO назначены?}
+    B -- нет --> B1[ShowValidation + LogError + enabled=false]
+    B -- да --> C[DataValidationReport report]
+    C --> D[ScentDatabaseSO.TryBuild]
+    D --> E{DB валидна?}
+    E -- нет --> E1[ShowValidation: ошибка базы + enabled=false]
+    E -- да --> F[BuildIngredientMap + BuildClients]
+    F --> G{report.HasErrors/Warnings?}
+    G -- errors --> G1[ShowValidation: ошибки конфигурации + enabled=false]
+    G -- warnings only --> G2[ShowValidation: часть данных пропущена]
+    G -- ok --> H[Продолжить]
+    G2 --> H
+    H --> I{Есть валидные клиенты и ингредиенты?}
+    I -- нет --> I1[ShowValidation + enabled=false]
+    I -- да --> J[Собрать адаптеры/доменные сервисы]
+    J --> K["Создать MixingSession(...)"]
+    K --> L[Start: подписки + SetMoney + PrepareClient]
+```
+
+### 5.2 Добавление/удаление ингредиента
+
+```mermaid
+flowchart TD
+    A[IngredientClicked / IngredientRemoved] --> B{CanMix и ingredientId валиден?}
+    B -- нет --> Z[Игнор]
+    B -- да --> C[IIngredientCatalog.TryGet]
+    C -- не найден --> Z
+    C -- найден --> D{Операция}
+    D -- Add --> E{TotalDrops + 1 > DropBudget?}
+    E -- да --> E1[ShowValidation: бюджет заполнен]
+    E -- нет --> F{Drops >= MaxDrops?}
+    F -- да --> F1[ShowValidation: лимит капель ингредиента]
+    F -- нет --> G[Recipe.Add/SetDrops + Sfx.PlayPour]
+    D -- Remove --> H{Recipe.Remove успешен?}
+    H -- нет --> Z
+    H -- да --> I[Sfx.PlayRemove]
+    G --> J[OnRecipeChanged]
+    I --> J
+    J --> K[Сброс lastResult/resultReady]
+    K --> L[ShowValidation empty]
+    L --> M[RenderRecipe VM]
+    M --> N[OnIngredientAdded: drops, budget, tint]
+    N --> O[RefreshButtons: CanSubmit/CanNext]
+```
+
+### 5.3 Submit: валидация, оценка, результат
+
+```mermaid
+flowchart TD
+    A[SubmitClicked] --> B{CanMix, recipe, client}
+    B -- нет --> Z[Игнор]
+    B -- да --> C[RecipeValidator.Validate]
+    C --> D{ValidationReport.IsValid?}
+    D -- нет --> D1[Map ToUserMessage]
+    D1 --> D2[ShowValidation + RefreshButtons]
+    D -- да --> E[ShowValidation empty]
+    E --> F[ScentEvaluator.Evaluate]
+    F --> G[StartResult: resultReady=true]
+    G --> H{Есть result Ink?}
+    H -- да --> I[SetResultVariables + EnterResult]
+    I --> J[OnResultFinished callback]
+    H -- нет --> J
+    J --> K[OpenRatingScreen payout, stars]
+    K --> L[RefreshButtons: Next доступен]
+```
+
+### 5.4 Оценка аромата ScentEvaluator
+
+```mermaid
+flowchart TD
+    A[Evaluate recipe, request] --> B[Blend = recipe.Blend]
+    B --> C[similarity = Blend.SimilarityTo Desired]
+    C --> D[avoidedPenalty = AvoidedFamilyPenalty * avoided families count]
+    D --> E[dominancePenalty = DominancePenalty if share > DominanceShare]
+    E --> F[score = clamp similarity - avoidedPenalty - dominancePenalty]
+    F --> G[stars = database.GetStars score]
+    G --> H[payout = score * BaseFee]
+    H --> I{stars < MinStars?}
+    I -- да --> J[payout = 0]
+    I -- нет --> K[payout сохраняется]
+    J --> L[feedbackKeys = BuildFeedbackKeys by threshold]
+    K --> L
+    L --> M[EvaluationResult]
+```
+
+### 5.5 Next: выплата и переход
+
+```mermaid
+flowchart TD
+    A[NextClicked] --> B{!finished && resultReady && !DialogueRunning}
+    B -- нет --> Z[Игнор]
+    B -- да --> C{lastResult есть и payout > 0?}
+    C -- да --> D[Wallet.Add payout once]
+    D --> E[Sfx.PlayMoney]
+    E --> F[View.SetMoney wallet.Balance]
+    C -- нет --> F
+    F --> G[Сброс resultReady/introFinished/lastResult]
+    G --> H[CloseRatingScreen + Clear]
+    H --> I{OrderFlow.HasNext?}
+    I -- да --> J[Reset liquid to empty tint]
+    J --> K[ClientDisappear + PrepareClient]
+    I -- нет --> L[Finish: terminal message + disable buttons]
+```
+
+## 6. Data-driven и валидация
 
 ```mermaid
 flowchart LR
@@ -265,7 +375,7 @@ flowchart LR
 - Критичные ошибки: нет валидной базы, нет валидных клиентов/ингредиентов, критичная ошибка конфигурации — показывается validation/error message и bootstrap отключается.
 - Источники данных: `ClientQueueSO` приоритетнее legacy `clients[]`; имена семейств берутся из `FamilyDisplayConfigSO`.
 
-## 6. Точки расширения
+## 7. Точки расширения
 
 | Цель | Что менять | Что не трогать |
 |---|---|---|
@@ -277,7 +387,7 @@ flowchart LR
 | Новое правило оценки | `ScentEvaluator`/`ScentDatabase` tuning | UI-контракт, если результат тот же |
 | Новое правило валидации | `RecipeValidator` + `RecipeErrorCode` + `ValidationMessageMapper` | UI-адаптер |
 
-## 7. Известные архитектурные ограничения
+## 8. Известные архитектурные ограничения
 
 - `ScentFamily` — enum в коде: новые семейства требуют изменения кода, не только data assets.
 - `MixingView` содержит scene bindings; отсутствующий `validationText` в сцене ухудшает UX, хотя fallback есть в `Debug.LogWarning`.
