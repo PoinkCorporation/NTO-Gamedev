@@ -24,6 +24,7 @@ public sealed class MixingView : MonoBehaviour, IMixingView
     [Header("Recipe")]
     [SerializeField] Transform recipeBox;
     [SerializeField] GameObject recipeEntryPrefab;
+    [SerializeField] TextMeshProUGUI validationText;
 
     [Header("Buttons")]
     [SerializeField] Button submitButton;
@@ -57,6 +58,7 @@ public sealed class MixingView : MonoBehaviour, IMixingView
     Coroutine moneyRoutine;
     Coroutine payoutRoutine;
     int displayedMoney;
+    int displayedPayout;
     bool moneyInitialized;
 
     void Awake()
@@ -80,6 +82,12 @@ public sealed class MixingView : MonoBehaviour, IMixingView
             clientView.Clicked += OnClientClicked;
 
         currentIngredientRows = new List<RecipeRowView>();
+        if (ingredientInfoScreen != null)
+            ingredientInfoScreen.SetActive(false);
+
+        if (validationText != null)
+            validationText.text = string.Empty;
+
         mixingScreen.SetActive(false);
     }
 
@@ -104,6 +112,14 @@ public sealed class MixingView : MonoBehaviour, IMixingView
     public void OnIngredientAdded(int drops, int budget, IngredientTint tint)
     {
         flaskLiquid.SetDrops(drops, budget, tint);
+    }
+
+    public void ShowValidation(string message)
+    {
+        if (validationText == null)
+            return;
+
+        validationText.text = message ?? string.Empty;
     }
 
     public void SetSubmitAvailable(bool available)
@@ -235,19 +251,38 @@ public sealed class MixingView : MonoBehaviour, IMixingView
     public void OpenRatingScreen(int payout, int stars)
     {
         if (stars < 0 || stars > 3)
+        {
+            Debug.LogWarning($"Invalid stars value: {stars}");
             return;
+        }
+
+        if (ratingScreen == null)
+        {
+            Debug.LogWarning("Rating screen is not assigned.");
+            return;
+        }
 
         ratingScreen.SetActive(true);
-
         SetPayout(payout);
-        starsAnimator.SetInteger("Stars", stars);
+
+        if (starsAnimator != null)
+            starsAnimator.SetInteger("Stars", stars);
     }
 
-    public void CloseRatingScreen() 
+    public void CloseRatingScreen()
     {
-        ratingScreen.SetActive(false);
-        displayedMoney = 0;
-        payoutText.text = "0";
+        if (payoutRoutine != null)
+        {
+            StopCoroutine(payoutRoutine);
+            payoutRoutine = null;
+        }
+
+        if (ratingScreen != null)
+            ratingScreen.SetActive(false);
+
+        displayedPayout = 0;
+        if (payoutText != null)
+            payoutText.text = "0";
     }
 
     void SetPayout(int amount)
@@ -260,6 +295,8 @@ public sealed class MixingView : MonoBehaviour, IMixingView
         if (payoutRoutine != null)
             StopCoroutine(payoutRoutine);
 
+        displayedPayout = 0;
+        payoutText.text = "0";
         payoutRoutine = StartCoroutine(AnimatePayout(amount));
     }
 
@@ -287,10 +324,9 @@ public sealed class MixingView : MonoBehaviour, IMixingView
 
     IEnumerator AnimatePayout(int target)
     {
-        int start = 0;
+        int start = displayedPayout;
         float duration = Mathf.Max(0.01f, moneyAnimationDuration);
         float elapsed = 0f;
-        int money = 0;
 
         while (elapsed < duration)
         {
@@ -298,13 +334,13 @@ public sealed class MixingView : MonoBehaviour, IMixingView
             float t = Mathf.Clamp01(elapsed / duration);
             t = Mathf.SmoothStep(0f, 1f, t);
 
-            money = Mathf.RoundToInt(Mathf.Lerp(start, target, t));
-            payoutText.text = money.ToString();
+            displayedPayout = Mathf.RoundToInt(Mathf.Lerp(start, target, t));
+            payoutText.text = displayedPayout.ToString();
             yield return null;
         }
 
-        money = target;
-        payoutText.text = money.ToString();
+        displayedPayout = target;
+        payoutText.text = displayedPayout.ToString();
         payoutRoutine = null;
     }
 
@@ -319,10 +355,13 @@ public sealed class MixingView : MonoBehaviour, IMixingView
                 continue;
 
             view.IngredientClicked -= IngredientClicked;
+            view.IngredientPointed -= SetIngredientInfo;
+            view.IngredientUnpointed -= CloseIngredientInfo;
             Destroy(view.gameObject);
         }
 
         currentIngredientViews = null;
+        CloseIngredientInfoImmediate();
     }
 
     void RemoveIngredient(Ingredient ingredient, RecipeRowView row)
@@ -355,24 +394,40 @@ public sealed class MixingView : MonoBehaviour, IMixingView
     
     void SetIngredientInfo(IngredientViewData ingredient)
     {
-        if (ingredient == null) return;
+        if (ingredient == null || ingredient.Ingredient == null) return;
         if (ingredientInfoScreen == null || idText == null || ingredientImage == null) return;
 
         idText.text = ingredient.Ingredient.Id;
         ingredientImage.sprite = ingredient.Sprite;
-        descriptionText.text = ingredient.Ingredient.Description;
+        descriptionText.text = ingredient.Ingredient.Description ?? string.Empty;
 
-        StartCoroutine(IngredientInfoFadeTo(1f, true));
+        if (fadeRoutine != null)
+            StopCoroutine(fadeRoutine);
+
+        ingredientInfoScreen.SetActive(true);
+        fadeRoutine = StartCoroutine(IngredientInfoFadeTo(1f, true));
     }
 
     IEnumerator IngredientInfoFadeTo(float target, bool visible)
     {
-        if (fadeRoutine != null)
-            StopCoroutine(fadeRoutine);
+        if (ingredientInfoScreen == null)
+            yield break;
 
         CanvasGroup canvasGroup = ingredientInfoScreen.GetComponent<CanvasGroup>();
+        if (canvasGroup == null)
+        {
+            ingredientInfoScreen.SetActive(visible);
+            fadeRoutine = null;
+            yield break;
+        }
 
-        if (!visible)
+        if (visible)
+        {
+            ingredientInfoScreen.SetActive(true);
+            canvasGroup.blocksRaycasts = false;
+            canvasGroup.interactable = false;
+        }
+        else
         {
             canvasGroup.blocksRaycasts = false;
             canvasGroup.interactable = false;
@@ -380,11 +435,12 @@ public sealed class MixingView : MonoBehaviour, IMixingView
 
         float start = canvasGroup.alpha;
         float elapsed = 0f;
+        float duration = Mathf.Max(0.01f, fadeDuration);
 
-        while (elapsed < fadeDuration)
+        while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
-            float t = Mathf.Clamp01(elapsed / fadeDuration);
+            float t = Mathf.Clamp01(elapsed / duration);
             canvasGroup.alpha = Mathf.Lerp(start, target, Mathf.SmoothStep(0f, 1f, t));
             yield return null;
         }
@@ -392,8 +448,43 @@ public sealed class MixingView : MonoBehaviour, IMixingView
         canvasGroup.alpha = target;
         canvasGroup.blocksRaycasts = visible;
         canvasGroup.interactable = visible;
+
+        if (!visible)
+            ingredientInfoScreen.SetActive(false);
+
         fadeRoutine = null;
     }
 
-    void CloseIngredientInfo() => StartCoroutine(IngredientInfoFadeTo(0f, false));
+    void CloseIngredientInfo()
+    {
+        if (ingredientInfoScreen == null || !ingredientInfoScreen.activeSelf)
+            return;
+
+        if (fadeRoutine != null)
+            StopCoroutine(fadeRoutine);
+
+        fadeRoutine = StartCoroutine(IngredientInfoFadeTo(0f, false));
+    }
+
+    void CloseIngredientInfoImmediate()
+    {
+        if (fadeRoutine != null)
+        {
+            StopCoroutine(fadeRoutine);
+            fadeRoutine = null;
+        }
+
+        if (ingredientInfoScreen == null)
+            return;
+
+        CanvasGroup canvasGroup = ingredientInfoScreen.GetComponent<CanvasGroup>();
+        if (canvasGroup != null)
+        {
+            canvasGroup.alpha = 0f;
+            canvasGroup.blocksRaycasts = false;
+            canvasGroup.interactable = false;
+        }
+
+        ingredientInfoScreen.SetActive(false);
+    }
 }

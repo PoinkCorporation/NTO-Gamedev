@@ -26,7 +26,7 @@ public sealed class Ingredient : IEquatable<Ingredient>
             throw new ArgumentNullException(nameof(profile));
 
         Id = id.Trim();
-        Description = description.Trim();
+        Description = string.IsNullOrWhiteSpace(description) ? string.Empty : description.Trim();
         Family = family;
         Strength = Math.Clamp(strength, 0f, 1f);
         Profile = profile;

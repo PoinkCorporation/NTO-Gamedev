@@ -124,6 +124,8 @@ public sealed class MixingManager : MonoBehaviour
         resultReady = false;
         introFinished = false;
 
+        View.ShowValidation(string.Empty);
+        View.CloseRatingScreen();
         View.RenderIngredients(Array.Empty<IngredientViewData>());
         View.RenderRecipe(recipe.Entries);
         View.OnIngredientAdded(0, client.Limits.DropBudget, recipe.BlendTint());
@@ -239,6 +241,7 @@ public sealed class MixingManager : MonoBehaviour
     {
         lastResult = null;
         resultReady = false;
+        View.ShowValidation(string.Empty);
         View.RenderRecipe(recipe.Entries);
         View.OnIngredientAdded(recipe.TotalDrops, CurrentClient.Limits.DropBudget, recipe.BlendTint());
         RefreshButtons();
@@ -283,16 +286,24 @@ public sealed class MixingManager : MonoBehaviour
         if (!CanSubmit)
             return;
 
+        if (recipe == null || CurrentClient == null)
+        {
+            View.ShowValidation("Нет активного заказа.");
+            return;
+        }
+
         ValidationReport report = validator.Validate(recipe, CurrentClient);
         if (!report.IsValid)
         {
             lastResult = null;
             resultReady = false;
             RefreshButtons();
+            View.ShowValidation(report.Summary);
             Debug.LogWarning("Invalid recipe: " + report.Summary);
             return;
         }
 
+        View.ShowValidation(string.Empty);
         lastResult = evaluator.Evaluate(recipe, CurrentClient);
         Debug.Log("Recipe submitted: " + lastResult.Stars + " stars, score " + lastResult.Score.ToString("0.00"));
         StartResult(lastResult);
@@ -306,7 +317,7 @@ public sealed class MixingManager : MonoBehaviour
         InkFile resultInk = clients[order.Index].ResultInk;
         if (dialogue == null || resultInk == null)
         {
-            View.OpenScreen();
+            OnResultFinished();
             return;
         }
 
@@ -324,14 +335,15 @@ public sealed class MixingManager : MonoBehaviour
 
     void OnResultFinished()
     {
-        Debug.Log(lastResult.Payout);
+        if (lastResult == null)
+        {
+            resultReady = false;
+            RefreshButtons();
+            return;
+        }
+
         View.OpenRatingScreen(lastResult.Payout, lastResult.Stars);
-
         RefreshButtons();
-
-        View.Clear();
-        order.Reset();
-        View.ClientDisappear();
     }
 
     void OnNextClicked()
@@ -346,29 +358,46 @@ public sealed class MixingManager : MonoBehaviour
 
         if (lastResult != null)
         {
-            wallet.Add(lastResult.Payout);
+            int payout = lastResult.Payout;
+            wallet.Add(payout);
 
-            if (lastResult.Payout > 0 && sfxPlayer != null)
+            if (payout > 0 && sfxPlayer != null)
                 sfxPlayer.PlayMoney();
 
             View.SetMoney(wallet.Balance);
             lastResult = null;
         }
 
-        if (!order.HasNext)
-            order.Reset();
-        
+        resultReady = false;
+        introFinished = false;
         View.CloseRatingScreen();
-        PrepareClient();
+        View.Clear();
+
+        if (order.HasNext)
+        {
+            View.ClientDisappear();
+            PrepareClient();
+            return;
+        }
+
+        Finish();
     }
 
     void Finish()
     {
         introFinished = false;
         resultReady = false;
+        lastResult = null;
+        recipe = new Recipe();
+
+        View.CloseRatingScreen();
+        View.Clear();
+        View.ClientDisappear();
         View.RenderIngredients(Array.Empty<IngredientViewData>());
         View.RenderRecipe(Array.Empty<RecipeEntry>());
         View.OnIngredientAdded(0, 1, null);
+        View.ShowValidation("Все клиенты обслужены.");
+        View.CloseScreen();
         RefreshButtons();
         Debug.Log("All clients completed.");
     }

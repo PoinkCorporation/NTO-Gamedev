@@ -18,6 +18,7 @@ public interface IMixingView
     void RenderIngredients(IReadOnlyList<IngredientViewData> ingredients);
     void RenderRecipe(IReadOnlyList<RecipeEntry> entries);
     void Clear();
+    void ShowValidation(string message);
 
     void CloseScreen();
     void OpenScreen();
