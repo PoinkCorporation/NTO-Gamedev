@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ed90d5c0e24328f0946d76a4a276316, type: 3}
+  m_Name: Ash
+  m_EditorClassIdentifier: Assembly-CSharp::IngredientSO
+  Id: "\u041F\u0435\u043F\u0435\u043B"
+  Description: 123
+  Family: 5
+  Strength: 1
+  Profile: {fileID: 11400000, guid: ae1586b5958c4cda81ee04b9e1ac4a7e, type: 2}
+  LiquidTint: {r: 0.4824, g: 0.4667, b: 0.451, a: 1}
+  Icon: {fileID: 5700283457046681540, guid: af373033262016c12bede449756a19b4, type: 3}

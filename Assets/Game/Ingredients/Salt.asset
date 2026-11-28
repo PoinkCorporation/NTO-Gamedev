@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ed90d5c0e24328f0946d76a4a276316, type: 3}
+  m_Name: Salt
+  m_EditorClassIdentifier: Assembly-CSharp::IngredientSO
+  Id: "\u041C\u043E\u0440\u0441\u043A\u0430\u044F \u0441\u043E\u043B\u044C"
+  Description: 123
+  Family: 0
+  Strength: 1
+  Profile: {fileID: 11400000, guid: 81a904f37247416cbbff37c6675f00f1, type: 2}
+  LiquidTint: {r: 0.15263441, g: 0.6603774, b: 0.49807736, a: 1}
+  Icon: {fileID: 234945676459887484, guid: af373033262016c12bede449756a19b4, type: 3}

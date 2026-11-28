@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ed90d5c0e24328f0946d76a4a276316, type: 3}
+  m_Name: Tears
+  m_EditorClassIdentifier: Assembly-CSharp::IngredientSO
+  Id: "\u0421\u043B\u0435\u0437\u044B"
+  Description: 123
+  Family: 8
+  Strength: 1
+  Profile: {fileID: 11400000, guid: 743d5f139e8c41e7b839d8bac5b65611, type: 2}
+  LiquidTint: {r: 0.6118, g: 0.8118, b: 0.9412, a: 1}
+  Icon: {fileID: 923583905629700305, guid: af373033262016c12bede449756a19b4, type: 3}

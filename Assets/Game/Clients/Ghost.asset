@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7eaae34acc46d86c5b2f9724fd13e7a3, type: 3}
+  m_Name: Ghost
+  m_EditorClassIdentifier: Assembly-CSharp::ClientSO
+  ClientId: "\u0414\u0435\u0432\u043E\u0447\u043A\u0430 \u043F\u0440\u0438\u0437\u0440\u0430\u043A"
+  Desired: {fileID: 11400000, guid: 73e280591992ce18b95071907b677d88, type: 2}
+  AvoidedFamilies: 
+  LikedFamilies: 
+  BaseFee: 1000
+  MinStars: 2
+  MaxIngredients: 3
+  MinDrops: 1
+  MaxDrops: 1
+  DropBudget: 3
+  IntroInk: {fileID: 6231892579173505729, guid: 2d03a20db38a9d891b44d98c54ef7392, type: 3}
+  ResultInk: {fileID: 6231892579173505729, guid: d41b9f7c2e6a4b9e8f0a3c5d7b1e9a42, type: 3}
+  SilentSprite: {fileID: 3673813102093812829, guid: 039e586733bc1618e9b6345e787135f7, type: 3}
+  AngrySprite: {fileID: -8797898448698708995, guid: 830b3202cef5ce597be473edb123a1b4, type: 3}
+  TalkingSprite: {fileID: -3136308687096305031, guid: 43db6c62c82d179a7a142975dbb8a90b, type: 3}
