@@ -24,7 +24,7 @@ MonoBehaviour:
   DropBudget: 3
   IntroInk: {fileID: 6231892579173505729, guid: 2639932cc4fad23afa03edd2fce2b6f1, type: 3}
   ResultInk: {fileID: 6231892579173505729, guid: 3cc07c118769e5fd4be99d30695d2854, type: 3}
-  SilentSprite: {fileID: 4475375876111409798, guid: 77b4e4948cf9a29ff8418c623eacbcfd, type: 3}
-  AngrySprite: {fileID: -5209251823262861144, guid: 77b4e4948cf9a29ff8418c623eacbcfd, type: 3}
-  TalkingSprite: {fileID: 1053128917049471962, guid: 77b4e4948cf9a29ff8418c623eacbcfd, type: 3}
-  HappySprite: {fileID: 4475375876111409798, guid: 77b4e4948cf9a29ff8418c623eacbcfd, type: 3}
+  SilentSprite: {fileID: 8749302817991680212, guid: 77b4e4948cf9a29ff8418c623eacbcfd, type: 3}
+  AngrySprite: {fileID: 3386398104049418772, guid: 77b4e4948cf9a29ff8418c623eacbcfd, type: 3}
+  TalkingSprite: {fileID: 4475375876111409798, guid: 77b4e4948cf9a29ff8418c623eacbcfd, type: 3}
+  HappySprite: {fileID: 8749302817991680212, guid: 77b4e4948cf9a29ff8418c623eacbcfd, type: 3}

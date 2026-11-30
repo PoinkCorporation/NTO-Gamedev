@@ -11,15 +11,6 @@ TextureImporter:
   - first:
       213: 3386398104049418772
     second: Goblin_2
-  - first:
-      213: 1053128917049471962
-    second: Goblin_3
-  - first:
-      213: -6101537807208611024
-    second: Goblin_4
-  - first:
-      213: -5209251823262861144
-    second: Goblin_5
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -117,10 +108,32 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: GoblinSilent
+      name: Goblin_0
       rect:
         serializedVersion: 2
         x: 0
+        y: 1023
+        width: 940
+        height: 940
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d0e7b2ae84cb6970800000000000000
+      internalID: 8749302817991680212
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Goblin_1
+      rect:
+        serializedVersion: 2
+        x: 1010
         y: 1023
         width: 940
         height: 940
@@ -139,29 +152,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: GoblinTalking
-      rect:
-        serializedVersion: 2
-        x: 1020
-        y: 1023
-        width: 940
-        height: 940
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: ad3fc6b9b277d9e00800000000000000
-      internalID: 1053128917049471962
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: GoblinAngry
+      name: Goblin_2
       rect:
         serializedVersion: 2
         x: 0
@@ -176,8 +167,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 8a87cd8011505b7b0800000000000000
-      internalID: -5209251823262861144
+      spriteID: 4120ceb3227eefe20800000000000000
+      internalID: 3386398104049418772
       vertices: []
       indices: 
       edges: []
@@ -186,7 +177,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 778d44aef20e6e4f8af5f98eacea0f50
+    spriteID: d5efb69643df9933e81061719ad274fd
     internalID: 0
     vertices: []
     indices: 
@@ -196,12 +187,9 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      GoblinAngry: -5209251823262861144
-      GoblinSilent: 4475375876111409798
-      GoblinTalking: 1053128917049471962
       Goblin_0: 8749302817991680212
+      Goblin_1: 4475375876111409798
       Goblin_2: 3386398104049418772
-      Goblin_4: -6101537807208611024
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
