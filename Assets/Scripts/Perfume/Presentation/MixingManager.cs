@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public sealed class MixingManager : MonoBehaviour
 {
@@ -10,6 +11,9 @@ public sealed class MixingManager : MonoBehaviour
     [SerializeField] ClientQueueSO clientQueue;
     [SerializeField] ClientSO[] clients;
     [SerializeField] FamilyDisplayConfigSO familyDisplay;
+
+    [Header("Rules")]
+    [SerializeField] GameRulesSO gameRules;
 
     [Header("Dialogue")]
     [SerializeField] DialogueManager dialogue;
@@ -40,6 +44,10 @@ public sealed class MixingManager : MonoBehaviour
         }
 
         var report = new DataValidationReport();
+        int victoryMoneyThreshold = gameRules != null ? Mathf.Max(0, gameRules.VictoryMoneyThreshold) : 0;
+        if (gameRules == null)
+            report.AddWarning(name, "GameRules", "GameRulesSO is missing; victory money threshold is 0.");
+
         if (!databaseAsset.TryBuild(report, out ScentDatabase database, out List<IngredientSO> validIngredientSources))
         {
             View.ShowValidation("Ошибка конфигурации базы ароматов. Проверьте ScriptableObject.");
@@ -52,6 +60,12 @@ public sealed class MixingManager : MonoBehaviour
         var requests = new List<ClientRequest>();
         var validClients = new List<ClientSO>();
         BuildClients(report, requests, validClients);
+
+        int maxPossibleMoney = 0;
+        for (int i = 0; i < requests.Count; i++)
+            maxPossibleMoney += Mathf.Max(0, requests[i].BaseFee);
+        if (victoryMoneyThreshold > maxPossibleMoney)
+            report.AddWarning(name, "VictoryMoneyThreshold", $"Порог {victoryMoneyThreshold} выше максимально возможной суммы {maxPossibleMoney}.");
 
         if (report.Issues.Count > 0)
         {
@@ -81,7 +95,8 @@ public sealed class MixingManager : MonoBehaviour
         }
 
         ClientSO[] clientArray = validClients.ToArray();
-        ApplyClientFaceSprites(clientArray);
+        viewComponent.SetClientFaceSpriteCatalog(BuildClientFaceSpriteCatalog(clientArray));
+        viewComponent.RestartClicked += OnRestartClicked;
 
         dialogueGateway = new DialogueGatewayAdapter(dialogue, clientArray);
         var sfxGateway = new SfxGatewayAdapter(sfxPlayer);
@@ -102,7 +117,8 @@ public sealed class MixingManager : MonoBehaviour
             validator,
             evaluator,
             order,
-            wallet);
+            wallet,
+            victoryMoneyThreshold);
     }
 
     void Start()
@@ -112,8 +128,19 @@ public sealed class MixingManager : MonoBehaviour
 
     void OnDestroy()
     {
+        if (viewComponent != null)
+            viewComponent.RestartClicked -= OnRestartClicked;
+
         session?.Dispose();
         dialogueGateway?.Dispose();
+    }
+
+    void OnRestartClicked()
+    {
+        GameSettings.Save();
+        DialogueVariables.ClearSavedVariables();
+        Time.timeScale = 1f;
+        SceneManager.LoadScene("MainMenu");
     }
 
     IngredientCatalogAdapter BuildIngredientMap(ScentDatabase database, List<IngredientSO> validSources, DataValidationReport report)
@@ -164,6 +191,12 @@ public sealed class MixingManager : MonoBehaviour
             }
 
             report.AddRange(clientReport);
+            if (client.AngrySprite == null)
+                report.AddWarning(client.name, "AngrySprite", "Angry sprite is missing; silent sprite will be used.");
+            if (client.TalkingSprite == null)
+                report.AddWarning(client.name, "TalkingSprite", "Talking sprite is missing; silent sprite will be used.");
+            if (client.HappySprite == null)
+                report.AddWarning(client.name, "HappySprite", "Happy sprite is missing; silent sprite will be used.");
             requests.Add(request);
             validClients.Add(client);
         }
@@ -187,15 +220,34 @@ public sealed class MixingManager : MonoBehaviour
         return clients;
     }
 
-    void ApplyClientFaceSprites(ClientSO[] clientArray)
+    Dictionary<string, Sprite> BuildClientFaceSpriteCatalog(ClientSO[] clientArray)
     {
-        ClientSO first = clientArray != null && clientArray.Length > 0 ? clientArray[0] : null;
-        if (first == null)
+        var catalog = new Dictionary<string, Sprite>(StringComparer.Ordinal);
+        if (clientArray == null)
+            return catalog;
+
+        for (int i = 0; i < clientArray.Length; i++)
         {
-            viewComponent.SetClientFaceSprites(null, null, null);
-            return;
+            ClientSO client = clientArray[i];
+            if (client == null)
+                continue;
+
+            AddFaceSprite(catalog, i, "silent", client.SilentSprite);
+            AddFaceSprite(catalog, i, "angry", client.AngrySprite);
+            AddFaceSprite(catalog, i, "talking", client.TalkingSprite);
+            AddFaceSprite(catalog, i, "happy", client.HappySprite);
         }
 
-        viewComponent.SetClientFaceSprites(first.SilentSprite, first.AngrySprite, first.TalkingSprite);
+        return catalog;
+    }
+
+    static void AddFaceSprite(Dictionary<string, Sprite> catalog, int clientIndex, string face, Sprite sprite)
+    {
+        if (sprite == null)
+            return;
+
+        string key = ClientFaceSpriteVM.BuildKey(clientIndex, face);
+        if (!catalog.ContainsKey(key))
+            catalog.Add(key, sprite);
     }
 }

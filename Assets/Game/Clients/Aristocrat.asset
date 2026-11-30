@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7eaae34acc46d86c5b2f9724fd13e7a3, type: 3}
+  m_Name: Aristocrat
+  m_EditorClassIdentifier: Assembly-CSharp::ClientSO
+  ClientId: "\u0410\u0440\u0438\u0442\u043E\u043A\u0440\u0430\u0442\u043A\u0430"
+  Desired: {fileID: 11400000, guid: 3d9506438423a9d43bd75c7f9c1b949a, type: 2}
+  AvoidedFamilies: 
+  LikedFamilies: 
+  BaseFee: 1500
+  MinStars: 2
+  MaxIngredients: 3
+  MinDrops: 1
+  MaxDrops: 1
+  DropBudget: 3
+  IntroInk: {fileID: 6231892579173505729, guid: 35825aee19d443e41b4863c1a4fcfbe5, type: 3}
+  ResultInk: {fileID: 6231892579173505729, guid: be2a0f1fa3c407c92876f1286800dd51, type: 3}
+  SilentSprite: {fileID: 8085319290704494, guid: b54fc984c2985c353928b13852551001, type: 3}
+  AngrySprite: {fileID: -2731984494629369538, guid: b54fc984c2985c353928b13852551001, type: 3}
+  TalkingSprite: {fileID: -5094173034047116328, guid: b54fc984c2985c353928b13852551001, type: 3}
+  HappySprite: {fileID: -1068252901335628632, guid: b54fc984c2985c353928b13852551001, type: 3}

@@ -33,25 +33,64 @@ public sealed class ClientView : ObjectWithOutline, IPointerClickHandler
         Clicked?.Invoke();
     }
 
-    public void Appear(Sprite sprite) 
+    public void Appear(Sprite sprite)
     {
-        image.sprite = sprite;
-        StartCoroutine(FadeTo(1f, true));
+        if (canvasGroup != null && canvasGroup.alpha > 0.01f)
+        {
+            StartFadeTransition(sprite);
+            return;
+        }
+
+        SetSprite(sprite);
+        StartFade(1f, true);
     }
 
-    public void Disappear() => StartCoroutine(FadeTo(0f, false));
+    public void Disappear() => StartFade(0f, false);
 
     public void SetFace(Sprite sprite)
     {
-        if (image == null) image = GetComponent<Image>();
-        if (sprite != null) image.sprite = sprite;
+        if (sprite == null) return;
+        SetSprite(sprite);
     }
 
-    IEnumerator FadeTo(float target, bool visible)
+    void SetSprite(Sprite sprite)
+    {
+        if (image == null) image = GetComponent<Image>();
+        PrepareForSpriteChange();
+        image.sprite = sprite;
+        RefreshAlphaHitTest();
+        RefreshOutlineTexelSize();
+        ApplyOutlineProperties();
+    }
+
+    void StartFade(float target, bool visible)
     {
         if (fadeRoutine != null)
             StopCoroutine(fadeRoutine);
 
+        fadeRoutine = StartCoroutine(FadeRoutine(target, visible, true));
+    }
+
+    void StartFadeTransition(Sprite sprite)
+    {
+        if (fadeRoutine != null)
+            StopCoroutine(fadeRoutine);
+
+        fadeRoutine = StartCoroutine(FadeTransition(sprite));
+    }
+
+    IEnumerator FadeTransition(Sprite sprite)
+    {
+        if (canvasGroup.alpha > 0.01f)
+            yield return FadeRoutine(0f, false, false);
+
+        SetSprite(sprite);
+        yield return FadeRoutine(1f, true, false);
+        fadeRoutine = null;
+    }
+
+    IEnumerator FadeRoutine(float target, bool visible, bool clearRoutine)
+    {
         if (!visible)
         {
             canvasGroup.blocksRaycasts = false;
@@ -72,6 +111,7 @@ public sealed class ClientView : ObjectWithOutline, IPointerClickHandler
         canvasGroup.alpha = target;
         canvasGroup.blocksRaycasts = visible;
         canvasGroup.interactable = visible;
-        fadeRoutine = null;
+        if (clearRoutine)
+            fadeRoutine = null;
     }
 }

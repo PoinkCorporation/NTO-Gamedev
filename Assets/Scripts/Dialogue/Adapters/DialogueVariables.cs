@@ -36,6 +36,12 @@ public class DialogueVariables : IDialogueVariables
         }
     }
 
+    public static void ClearSavedVariables()
+    {
+        PlayerPrefs.DeleteKey(saveVariablesKey);
+        PlayerPrefs.Save();
+    }
+
     public void SaveVariables()
     {
         if (globalVariablesStory != null) 

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7eaae34acc46d86c5b2f9724fd13e7a3, type: 3}
+  m_Name: Fisher
+  m_EditorClassIdentifier: Assembly-CSharp::ClientSO
+  ClientId: "\u041C\u043E\u0440\u044F\u043A"
+  Desired: {fileID: 11400000, guid: 88f7c2ef967701e07aef8f3256781652, type: 2}
+  AvoidedFamilies: 
+  LikedFamilies: 
+  BaseFee: 1500
+  MinStars: 2
+  MaxIngredients: 3
+  MinDrops: 1
+  MaxDrops: 1
+  DropBudget: 3
+  IntroInk: {fileID: 6231892579173505729, guid: 9af1ff8598cfdce4290c0082633a1cba, type: 3}
+  ResultInk: {fileID: 6231892579173505729, guid: 8fac4c12123eae4ae9f06ff03c3ebe85, type: 3}
+  SilentSprite: {fileID: 3081243834779273327, guid: 255409fb5673360c0aa333f9e5cf1858, type: 3}
+  AngrySprite: {fileID: -1539894617705696846, guid: 255409fb5673360c0aa333f9e5cf1858, type: 3}
+  TalkingSprite: {fileID: -477848963419987966, guid: 255409fb5673360c0aa333f9e5cf1858, type: 3}
+  HappySprite: {fileID: 6683004331800230535, guid: 255409fb5673360c0aa333f9e5cf1858, type: 3}

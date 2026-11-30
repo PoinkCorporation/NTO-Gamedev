@@ -14,3 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ClientQueueSO
   Clients:
   - {fileID: 11400000, guid: 32b21dfc81f472b308b18ace96781250, type: 2}
+  - {fileID: 11400000, guid: 6ea33346eb538f275a86ddbf4f7ed53b, type: 2}
+  - {fileID: 11400000, guid: a9de46c9d9748518b80fbcf04b6ac6d9, type: 2}
+  - {fileID: 11400000, guid: e28a9bbd5686fb9ce907b0f19cb1d794, type: 2}
+  - {fileID: 11400000, guid: b31cabcfe233d2b70acfbeba3509b186, type: 2}

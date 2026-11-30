@@ -108,7 +108,7 @@ flowchart TB
 
 ### UI порт
 
-`IMixingView` — граница между `MixingSession` и UI. Контракт передаёт только VM/id/enum, без `Sprite`, `Ingredient`, `RecipeEntry`, `IngredientTint`.
+`IMixingView` — граница между `MixingSession` и UI. Контракт передаёт только VM/id/enum, без `Sprite`, `Ingredient`, `RecipeEntry`, `IngredientTint`. Face-спрайты клиентов задаются строковыми ключами через `ClientFaceSpriteVM`; `MixingView` резолвит их через каталог, собранный из `ClientSO`.
 
 ```mermaid
 classDiagram

@@ -9,6 +9,7 @@ public sealed class MixingView : MonoBehaviour, IMixingView
 {
     public event Action SubmitClicked;
     public event Action NextClicked;
+    public event Action RestartClicked;
     public event Action ClientClicked;
     public event Action<string> IngredientClicked;
     public event Action<string> IngredientRemoved;
@@ -29,6 +30,7 @@ public sealed class MixingView : MonoBehaviour, IMixingView
     [Header("Buttons")]
     [SerializeField] Button submitButton;
     [SerializeField] Button nextButton;
+    [SerializeField] Button restartButton;
 
     [Header("Liquid")]
     [SerializeField] LiquidFlaskView flaskLiquid;
@@ -50,19 +52,26 @@ public sealed class MixingView : MonoBehaviour, IMixingView
     [SerializeField] TextMeshProUGUI payoutText;
     [SerializeField] Animator starsAnimator;
 
-    [Header("Client Faces")]
-    [SerializeField] Sprite silentSprite;
-    [SerializeField] Sprite angrySprite;
-    [SerializeField] Sprite talkingSprite;
+    [Header("Ending screen")]
+    [SerializeField] GameObject endingObject;
+    [SerializeField] Image endingScreen;
+    [SerializeField] Sprite goodEnding;
+    [SerializeField] Sprite badEnding;
+    [SerializeField] float endingFadeDuration = 0.75f;
+
+    ClientFaceSpriteVM currentClientFaceSprites;
+    Dictionary<string, Sprite> clientFaceSpriteCatalog;
 
     IngredientView[] currentIngredientViews;
     List<RecipeRowView> currentIngredientRows;
     Dictionary<string, Sprite> ingredientSprites;
 
     Coroutine fadeRoutine;
+    Coroutine endingFadeRoutine;
     Coroutine moneyRoutine;
     Coroutine payoutRoutine;
     int displayedMoney;
+    int victoryMoneyThreshold;
     int displayedPayout;
     bool moneyInitialized;
 
@@ -80,6 +89,9 @@ public sealed class MixingView : MonoBehaviour, IMixingView
             nextButton.gameObject.SetActive(false);
         }
 
+        if (restartButton != null)
+            restartButton.onClick.AddListener(OnRestartClicked);
+
         if (recipeBox != null)
             recipeBox.gameObject.SetActive(false);
 
@@ -92,6 +104,8 @@ public sealed class MixingView : MonoBehaviour, IMixingView
 
         if (mixingScreen != null)
             mixingScreen.SetActive(false);
+
+        CloseEndingImmediate();
     }
 
     void OnDestroy()
@@ -102,12 +116,18 @@ public sealed class MixingView : MonoBehaviour, IMixingView
         if (nextButton != null)
             nextButton.onClick.RemoveListener(OnNextClicked);
 
+        if (restartButton != null)
+            restartButton.onClick.RemoveListener(OnRestartClicked);
+
         if (clientView != null)
             clientView.Clicked -= OnClientClicked;
+
+        CloseEndingImmediate();
     }
 
     void OnSubmitClicked() => SubmitClicked?.Invoke();
     void OnNextClicked() => NextClicked?.Invoke();
+    void OnRestartClicked() => RestartClicked?.Invoke();
     void OnClientClicked() => ClientClicked?.Invoke();
 
     public void OnIngredientAdded(int drops, int budget, RecipeTintVM tint)
@@ -235,6 +255,11 @@ public sealed class MixingView : MonoBehaviour, IMixingView
             clientView.Disappear();
     }
 
+    public void SetClientFaceSprites(ClientFaceSpriteVM sprites)
+    {
+        currentClientFaceSprites = sprites;
+    }
+
     public void SetClientFace(ClientFace face)
     {
         if (clientView != null)
@@ -247,9 +272,10 @@ public sealed class MixingView : MonoBehaviour, IMixingView
         ClearRecipe();
     }
 
-    public void SetMoney(int amount)
+    public void SetMoney(int amount, int threshold)
     {
         amount = Mathf.Max(0, amount);
+        victoryMoneyThreshold = Mathf.Max(0, threshold);
         if (moneyText == null)
             return;
 
@@ -257,17 +283,27 @@ public sealed class MixingView : MonoBehaviour, IMixingView
         {
             moneyInitialized = true;
             displayedMoney = amount;
-            moneyText.text = displayedMoney.ToString();
+            moneyText.text = FormatMoney(displayedMoney);
             return;
         }
 
         if (displayedMoney == amount)
+        {
+            moneyText.text = FormatMoney(displayedMoney);
             return;
+        }
 
         if (moneyRoutine != null)
             StopCoroutine(moneyRoutine);
 
         moneyRoutine = StartCoroutine(AnimateMoney(amount));
+    }
+
+    string FormatMoney(int balance)
+    {
+        return victoryMoneyThreshold > 0
+            ? $"{balance}/{victoryMoneyThreshold}"
+            : balance.ToString();
     }
 
     public void OpenRatingScreen(int payout, int stars)
@@ -306,6 +342,83 @@ public sealed class MixingView : MonoBehaviour, IMixingView
             payoutText.text = "0";
     }
 
+    public void ShowEnding(bool won)
+    {
+        if (endingObject == null || endingScreen == null)
+        {
+            Debug.LogWarning("Ending screen is not assigned.", this);
+            return;
+        }
+
+        Sprite sprite = won ? goodEnding : badEnding;
+        if (sprite == null)
+        {
+            Debug.LogWarning(won ? "Good ending sprite is not assigned." : "Bad ending sprite is not assigned.", this);
+            return;
+        }
+
+        if (endingFadeRoutine != null)
+            StopCoroutine(endingFadeRoutine);
+
+        endingScreen.sprite = sprite;
+        endingObject.SetActive(true);
+
+        CanvasGroup canvasGroup = endingObject.GetComponent<CanvasGroup>();
+        if (canvasGroup == null)
+            canvasGroup = endingObject.AddComponent<CanvasGroup>();
+
+        canvasGroup.alpha = 0f;
+        canvasGroup.blocksRaycasts = false;
+        canvasGroup.interactable = false;
+        endingFadeRoutine = StartCoroutine(EndingFadeTo(canvasGroup, 1f, true));
+    }
+
+    void CloseEndingImmediate()
+    {
+        if (endingFadeRoutine != null)
+        {
+            StopCoroutine(endingFadeRoutine);
+            endingFadeRoutine = null;
+        }
+
+        if (endingObject == null)
+            return;
+
+        CanvasGroup canvasGroup = endingObject.GetComponent<CanvasGroup>();
+        if (canvasGroup != null)
+        {
+            canvasGroup.alpha = 0f;
+            canvasGroup.blocksRaycasts = false;
+            canvasGroup.interactable = false;
+        }
+
+        endingObject.SetActive(false);
+    }
+
+    IEnumerator EndingFadeTo(CanvasGroup canvasGroup, float target, bool visible)
+    {
+        float start = canvasGroup.alpha;
+        float elapsed = 0f;
+        float duration = Mathf.Max(0.01f, endingFadeDuration);
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            canvasGroup.alpha = Mathf.Lerp(start, target, Mathf.SmoothStep(0f, 1f, t));
+            yield return null;
+        }
+
+        canvasGroup.alpha = target;
+        canvasGroup.blocksRaycasts = visible;
+        canvasGroup.interactable = visible;
+
+        if (!visible)
+            endingObject.SetActive(false);
+
+        endingFadeRoutine = null;
+    }
+
     void SetPayout(int amount)
     {
         amount = Mathf.Max(0, amount);
@@ -332,12 +445,12 @@ public sealed class MixingView : MonoBehaviour, IMixingView
             float t = Mathf.Clamp01(elapsed / duration);
             t = Mathf.SmoothStep(0f, 1f, t);
             displayedMoney = Mathf.RoundToInt(Mathf.Lerp(start, target, t));
-            moneyText.text = displayedMoney.ToString();
+            moneyText.text = FormatMoney(displayedMoney);
             yield return null;
         }
 
         displayedMoney = target;
-        moneyText.text = displayedMoney.ToString();
+        moneyText.text = FormatMoney(displayedMoney);
         moneyRoutine = null;
     }
 
@@ -518,11 +631,11 @@ public sealed class MixingView : MonoBehaviour, IMixingView
         }
     }
 
-    public void SetClientFaceSprites(Sprite silent, Sprite angry, Sprite talking)
+    public void SetClientFaceSpriteCatalog(IReadOnlyDictionary<string, Sprite> catalog)
     {
-        silentSprite = silent;
-        angrySprite = angry;
-        talkingSprite = talking;
+        clientFaceSpriteCatalog = catalog != null
+            ? new Dictionary<string, Sprite>(catalog, StringComparer.Ordinal)
+            : new Dictionary<string, Sprite>(StringComparer.Ordinal);
     }
 
     Sprite GetSprite(string ingredientId)
@@ -534,16 +647,40 @@ public sealed class MixingView : MonoBehaviour, IMixingView
         return sprite;
     }
 
+    Sprite GetSpriteByKey(string key)
+    {
+        if (string.IsNullOrWhiteSpace(key) || clientFaceSpriteCatalog == null)
+            return null;
+
+        clientFaceSpriteCatalog.TryGetValue(key, out Sprite sprite);
+        return sprite;
+    }
+
     Sprite GetClientSprite(ClientFace face)
     {
+        string key;
         switch (face)
         {
-            case ClientFace.Angry: return angrySprite != null ? angrySprite : silentSprite;
-            case ClientFace.Talking: return talkingSprite != null ? talkingSprite : silentSprite;
+            case ClientFace.Angry:
+                key = currentClientFaceSprites.AngryKey;
+                break;
+            case ClientFace.Talking:
+                key = currentClientFaceSprites.TalkingKey;
+                break;
+            case ClientFace.Happy:
+                key = currentClientFaceSprites.HappyKey;
+                break;
             case ClientFace.Silent:
             case ClientFace.None:
             default:
-                return silentSprite;
+                key = currentClientFaceSprites.SilentKey;
+                break;
         }
+
+        Sprite sprite = GetSpriteByKey(key);
+        if (sprite != null)
+            return sprite;
+
+        return GetSpriteByKey(currentClientFaceSprites.SilentKey);
     }
 }

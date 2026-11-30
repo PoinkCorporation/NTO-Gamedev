@@ -80,6 +80,7 @@ public sealed class DialogueGatewayAdapter : IDialogueGateway
             case "silent": FaceChanged?.Invoke(ClientFace.Silent); break;
             case "angry": FaceChanged?.Invoke(ClientFace.Angry); break;
             case "talking": FaceChanged?.Invoke(ClientFace.Talking); break;
+            case "happy": FaceChanged?.Invoke(ClientFace.Happy); break;
             default: FaceChanged?.Invoke(ClientFace.Silent); break;
         }
     }

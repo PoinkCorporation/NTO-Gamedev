@@ -27,6 +27,7 @@ public class ClientSO : ScriptableObject
     public Sprite SilentSprite;
     public Sprite AngrySprite;
     public Sprite TalkingSprite;
+    public Sprite HappySprite;
 
     public bool TryToDomain(DataValidationReport report, out ClientRequest request)
     {
@@ -106,6 +107,12 @@ public class ClientSO : ScriptableObject
             Debug.LogWarning($"{name}: ResultInk is missing.", this);
         if (SilentSprite == null)
             Debug.LogWarning($"{name}: SilentSprite is missing.", this);
+        if (AngrySprite == null)
+            Debug.LogWarning($"{name}: AngrySprite is missing; silent sprite will be used.", this);
+        if (TalkingSprite == null)
+            Debug.LogWarning($"{name}: TalkingSprite is missing; silent sprite will be used.", this);
+        if (HappySprite == null)
+            Debug.LogWarning($"{name}: HappySprite is missing; silent sprite will be used.", this);
 
         long minBudget = MinDrops;
         long maxBudget = (long)Mathf.Max(1, MaxIngredients) * Mathf.Max(1, MaxDrops);

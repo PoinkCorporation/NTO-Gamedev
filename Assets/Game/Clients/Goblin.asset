@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7eaae34acc46d86c5b2f9724fd13e7a3, type: 3}
+  m_Name: Goblin
+  m_EditorClassIdentifier: Assembly-CSharp::ClientSO
+  ClientId: "\u0413\u043E\u0431\u043B\u0438\u043D"
+  Desired: {fileID: 11400000, guid: f9b131911df649536bd8f8425dca7520, type: 2}
+  AvoidedFamilies: 
+  LikedFamilies: 
+  BaseFee: 1500
+  MinStars: 2
+  MaxIngredients: 3
+  MinDrops: 1
+  MaxDrops: 1
+  DropBudget: 3
+  IntroInk: {fileID: 6231892579173505729, guid: 2639932cc4fad23afa03edd2fce2b6f1, type: 3}
+  ResultInk: {fileID: 6231892579173505729, guid: 3cc07c118769e5fd4be99d30695d2854, type: 3}
+  SilentSprite: {fileID: 4475375876111409798, guid: 77b4e4948cf9a29ff8418c623eacbcfd, type: 3}
+  AngrySprite: {fileID: -5209251823262861144, guid: 77b4e4948cf9a29ff8418c623eacbcfd, type: 3}
+  TalkingSprite: {fileID: 1053128917049471962, guid: 77b4e4948cf9a29ff8418c623eacbcfd, type: 3}
+  HappySprite: {fileID: 4475375876111409798, guid: 77b4e4948cf9a29ff8418c623eacbcfd, type: 3}

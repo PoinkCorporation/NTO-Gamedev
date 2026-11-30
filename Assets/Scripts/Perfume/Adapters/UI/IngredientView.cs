@@ -25,7 +25,9 @@ public sealed class IngredientView : ObjectWithOutline, IPointerClickHandler
 
         Image image = GetComponent<Image>();
         sprite = newSprite;
+        PrepareForSpriteChange();
         image.sprite = sprite;
+        RefreshAlphaHitTest();
         RefreshOutlineTexelSize();
         ApplyOutlineProperties();
     }

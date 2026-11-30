@@ -13,12 +13,14 @@ public sealed class MixingSession
     readonly ScentEvaluator evaluator;
     readonly OrderFlow order;
     readonly Wallet wallet;
+    readonly int victoryMoneyThreshold;
 
     Recipe recipe;
     EvaluationResult lastResult;
     bool introFinished;
     bool resultReady;
     bool finished;
+    bool won;
 
     public MixingSession(
         IMixingView view,
@@ -30,7 +32,8 @@ public sealed class MixingSession
         RecipeValidator validator,
         ScentEvaluator evaluator,
         OrderFlow order,
-        Wallet wallet)
+        Wallet wallet,
+        int victoryMoneyThreshold)
     {
         this.view = view ?? throw new ArgumentNullException(nameof(view));
         this.dialogue = dialogue;
@@ -42,7 +45,11 @@ public sealed class MixingSession
         this.evaluator = evaluator ?? throw new ArgumentNullException(nameof(evaluator));
         this.order = order ?? throw new ArgumentNullException(nameof(order));
         this.wallet = wallet ?? throw new ArgumentNullException(nameof(wallet));
+        this.victoryMoneyThreshold = victoryMoneyThreshold < 0 ? 0 : victoryMoneyThreshold;
     }
+
+    public int VictoryMoneyThreshold => victoryMoneyThreshold;
+    public bool Won => won;
 
     ClientRequest CurrentClient => order != null ? order.Current : null;
     ClientProfile CurrentProfile => clientProfiles != null ? clientProfiles.GetProfile(order.Index) : new ClientProfile(false, false);
@@ -61,7 +68,7 @@ public sealed class MixingSession
         if (dialogue != null)
             dialogue.FaceChanged += OnFaceChanged;
 
-        view.SetMoney(wallet.Balance);
+        view.SetMoney(wallet.Balance, VictoryMoneyThreshold);
         PrepareClient();
     }
 
@@ -86,6 +93,7 @@ public sealed class MixingSession
         }
 
         finished = false;
+        won = false;
         recipe = new Recipe();
         lastResult = null;
         resultReady = false;
@@ -98,6 +106,7 @@ public sealed class MixingSession
         view.OnIngredientAdded(0, client.Limits.DropBudget, RecipeTintVM.Empty);
         RefreshButtons();
         view.CloseScreen();
+        view.SetClientFaceSprites(CurrentProfile.Sprites);
         view.ClientAppear(ClientFace.Silent);
     }
 
@@ -251,7 +260,7 @@ public sealed class MixingSession
                 sfx?.PlayMoney();
             }
 
-            view.SetMoney(wallet.Balance);
+            view.SetMoney(wallet.Balance, VictoryMoneyThreshold);
             lastResult = null;
         }
 
@@ -263,7 +272,6 @@ public sealed class MixingSession
         if (order.HasNext)
         {
             view.OnIngredientAdded(0, 1, RecipeTintVM.Empty);
-            view.ClientDisappear();
             PrepareClient();
             return;
         }
@@ -274,6 +282,7 @@ public sealed class MixingSession
     void Finish()
     {
         finished = true;
+        won = wallet.Balance >= victoryMoneyThreshold;
         introFinished = false;
         resultReady = false;
         lastResult = null;
@@ -288,6 +297,7 @@ public sealed class MixingSession
         view.ShowValidation("Все клиенты обслужены.");
         view.CloseScreen();
         RefreshButtons();
+        view.ShowEnding(won);
     }
 
     IReadOnlyList<RecipeEntryVM> BuildRecipeVM()

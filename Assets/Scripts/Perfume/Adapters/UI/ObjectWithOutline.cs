@@ -34,9 +34,7 @@ public abstract class ObjectWithOutline : MonoBehaviour, IPointerEnterHandler, I
             return;
 
         outlineGraphic.raycastTarget = true;
-
-        if (outlineGraphic is Image image)
-            image.alphaHitTestMinimumThreshold = alphaClickThreshold;
+        RefreshAlphaHitTest();
 
         Material sourceMaterial = outlineGraphic.material;
         if (sourceMaterial != null)
@@ -60,6 +58,23 @@ public abstract class ObjectWithOutline : MonoBehaviour, IPointerEnterHandler, I
     public virtual void OnPointerExit(PointerEventData eventData) => onTarget = 0f;
 
     public virtual void SetHighlighted(bool highlighted) => onTarget = highlighted ? 1f : 0f;
+
+    protected void PrepareForSpriteChange()
+    {
+        if (outlineGraphic is Image image)
+            image.alphaHitTestMinimumThreshold = 0f;
+    }
+
+    protected void RefreshAlphaHitTest()
+    {
+        if (!(outlineGraphic is Image image))
+            return;
+
+        Texture2D texture = image.sprite != null ? image.sprite.texture : null;
+        image.alphaHitTestMinimumThreshold = texture != null && texture.isReadable
+            ? alphaClickThreshold
+            : 0f;
+    }
 
     protected void RefreshOutlineTexelSize()
     {
